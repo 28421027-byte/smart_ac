@@ -116,8 +116,9 @@
         // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (Untuk Membaca Sensor DHT11 Langsung) ===
         // Broker MQTT publik atau server IP kamu umumnya mengekspos port WebSocket (misal HiveMQ di port 8000/443 atau IP publik di port 9001/8083)
         // Kita gunakan HiveMQ WebSocket publik sebagai alternatif jika IP privat kamu memblokir koneksi websocket murni di browser
+        // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (Sudah Fix HTTPS Vercel) ===
         const MQTT_WS_HOST = "broker.hivemq.com"; 
-        const MQTT_WS_PORT = 8000; 
+        const MQTT_WS_PORT = 443; // Port 443 untuk Secure WebSocket (WSS)
         const MQTT_TOPIC = "routing_ac_analytical";
 
         const clientId = "WebClient-" + Math.floor(Math.random() * 10000);
@@ -126,11 +127,12 @@
         mqttClient.onConnectionLost = onConnectionLost;
         mqttClient.onMessageArrived = onMessageArrived;
 
-        // Mencoba menyambungkan browser langsung ke broker MQTT
+        // Mencoba menyambungkan browser langsung ke broker MQTT via SSL/TLS
         mqttClient.connect({
             onSuccess: onConnectSuccess,
             onFailure: onConnectFailure,
-            useSSL: false
+            useSSL: true, // Wajib TRUE agar tidak diblokir HTTPS Vercel
+            timeout: 3
         });
 
         function onConnectSuccess() {
