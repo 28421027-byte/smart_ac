@@ -11,7 +11,7 @@
     
     <link rel="stylesheet" href="/static/style.css">
     
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js" type="text/javascript"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.1.0/paho-mqtt.min.js" type="text/javascript"></script>
 
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#06b6d4">
@@ -113,26 +113,26 @@
     </div>
 
     <script>
-        // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (Untuk Membaca Sensor DHT11 Langsung) ===
-        // Broker MQTT publik atau server IP kamu umumnya mengekspos port WebSocket (misal HiveMQ di port 8000/443 atau IP publik di port 9001/8083)
-        // Kita gunakan HiveMQ WebSocket publik sebagai alternatif jika IP privat kamu memblokir koneksi websocket murni di browser
-        // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (Sudah Fix HTTPS Vercel) ===
+        // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (TERBARU & STABIL) ===
         const MQTT_WS_HOST = "broker.hivemq.com"; 
-        const MQTT_WS_PORT = 443; // Port 443 untuk Secure WebSocket (WSS)
+        const MQTT_WS_PORT = 443; // Port WSS resmi untuk HiveMQ publik
         const MQTT_TOPIC = "routing_ac_analytical";
 
-        const clientId = "WebClient-" + Math.floor(Math.random() * 10000);
-        const mqttClient = new Paho.MQTT.Client(MQTT_WS_HOST, MQTT_WS_PORT, clientId);
+        const clientId = "WebClient-" + Math.floor(Math.random() * 100000);
+
+        // Perubahan struktur inisialisasi pada library versi 1.1.0
+        const mqttClient = new Paho.Client(MQTT_WS_HOST, MQTT_WS_PORT, clientId);
 
         mqttClient.onConnectionLost = onConnectionLost;
         mqttClient.onMessageArrived = onMessageArrived;
 
-        // Mencoba menyambungkan browser langsung ke broker MQTT via SSL/TLS
+        // Konfigurasi koneksi SSL/TLS yang aman untuk HTTPS
         mqttClient.connect({
             onSuccess: onConnectSuccess,
             onFailure: onConnectFailure,
-            useSSL: true, // Wajib TRUE agar tidak diblokir HTTPS Vercel
-            timeout: 3
+            useSSL: true,          // WAJIB TRUE untuk Vercel
+            timeout: 5,            // Waktu tunggu respon server (detik)
+            keepAliveInterval: 30  // Menjaga koneksi tetap hidup di latar belakang browser
         });
 
         function onConnectSuccess() {
