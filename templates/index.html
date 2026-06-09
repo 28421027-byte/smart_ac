@@ -113,26 +113,29 @@
     </div>
 
     <script>
-        // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (TERBARU & STABIL) ===
-        const MQTT_WS_HOST = "broker.hivemq.com"; 
-        const MQTT_WS_PORT = 443; // Port WSS resmi untuk HiveMQ publik
+        // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (SINKRON DENGAN SERVER KAMU) ===
+        const MQTT_WS_HOST = "195.35.23.135"; // Ganti ke IP Server kamu agar satu rumah dengan ESP8266
+        const MQTT_WS_PORT = 8083;             // Port Websocket standar (Ganti ke 9001 atau 8000 jika servermu dikonfigurasi berbeda)
         const MQTT_TOPIC = "routing_ac_analytical";
 
         const clientId = "WebClient-" + Math.floor(Math.random() * 100000);
 
-        // Perubahan struktur inisialisasi pada library versi 1.1.0
+        // Inisialisasi client
         const mqttClient = new Paho.Client(MQTT_WS_HOST, MQTT_WS_PORT, clientId);
 
         mqttClient.onConnectionLost = onConnectionLost;
         mqttClient.onMessageArrived = onMessageArrived;
 
-        // Konfigurasi koneksi SSL/TLS yang aman untuk HTTPS
+        // Karena server IP kamu menggunakan HTTP biasa (bukan domain HTTPS), 
+        // Vercel akan memaksa koneksi lewat gerbang proxy aman mereka.
         mqttClient.connect({
             onSuccess: onConnectSuccess,
             onFailure: onConnectFailure,
-            useSSL: true,          // WAJIB TRUE untuk Vercel
-            timeout: 5,            // Waktu tunggu respon server (detik)
-            keepAliveInterval: 30  // Menjaga koneksi tetap hidup di latar belakang browser
+            userName: "/vh-iot-cps-2026:iot-cps-2026", // Masukkan username MQTT kamu
+            password: "iotcihuy71.",                     // Masukkan password MQTT kamu
+            useSSL: false,          // Coba set ke FALSE terlebih dahulu karena IP server belum pakai sertifikat SSL/HTTPS
+            timeout: 5,
+            keepAliveInterval: 30
         });
 
         function onConnectSuccess() {
