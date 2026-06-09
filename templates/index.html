@@ -113,66 +113,30 @@
     </div>
 
     <script>
-        // === 1. KONFIGURASI LIVE WEBSOCKET MQTT (SINKRON DENGAN SERVER KAMU) ===
-        const MQTT_WS_HOST = "195.35.23.135"; // Ganti ke IP Server kamu agar satu rumah dengan ESP8266
-        const MQTT_WS_PORT = 8083;             // Port Websocket standar (Ganti ke 9001 atau 8000 jika servermu dikonfigurasi berbeda)
-        const MQTT_TOPIC = "routing_ac_analytical";
-
-        const clientId = "WebClient-" + Math.floor(Math.random() * 100000);
-
-        // Inisialisasi client
-        const mqttClient = new Paho.Client(MQTT_WS_HOST, MQTT_WS_PORT, clientId);
-
-        mqttClient.onConnectionLost = onConnectionLost;
-        mqttClient.onMessageArrived = onMessageArrived;
-
-        // Karena server IP kamu menggunakan HTTP biasa (bukan domain HTTPS), 
-        // Vercel akan memaksa koneksi lewat gerbang proxy aman mereka.
-        mqttClient.connect({
-            onSuccess: onConnectSuccess,
-            onFailure: onConnectFailure,
-            userName: "/vh-iot-cps-2026:iot-cps-2026", // Masukkan username MQTT kamu
-            password: "iotcihuy71.",                     // Masukkan password MQTT kamu
-            useSSL: false,          // Coba set ke FALSE terlebih dahulu karena IP server belum pakai sertifikat SSL/HTTPS
-            timeout: 5,
-            keepAliveInterval: 30
-        });
-
-        function onConnectSuccess() {
-            updateStatusBadge("Connected to MQTT", "emerald");
-            mqttClient.subscribe(MQTT_TOPIC);
-            console.log("Browser sukses terhubung langsung ke MQTT Broker!");
+        // === 1. LOGIKA AMBIL DATA SENSOR DARI BACKEND VERCEL (AMAN & ANTI BLOKIR) ===
+        function muatDataSensor() {
+            fetch('/ambil-data')
+                .then(res => res.json())
+                .then(data => {
+                    // Update UI Suhu
+                    if (data.temperature !== "--") {
+                        document.getElementById('temp-val').innerHTML = `${data.temperature} <span class="text-xl md:text-2xl font-normal">°C</span>`;
+                    }
+                    // Update UI Kelembapan
+                    if (data.humidity !== "--") {
+                        document.getElementById('humi-val').innerHTML = `${data.humidity} <span class="text-xl md:text-2xl font-normal">%</span>`;
+                    }
+                    // Ubah status badge menjadi sukses terhubung karena jalur HTTP Vercel lancar
+                    updateStatusBadge("Connected via Cloud", "emerald");
+                })
+                .catch(err => {
+                    console.error("Gagal mengambil data dari server:", err);
+                    updateStatusBadge("Server Connection Error", "rose");
+                });
         }
 
-        function onConnectFailure(err) {
-            updateStatusBadge("MQTT Connection Failed", "rose");
-            console.error("Gagal konek MQTT via WebSocket:", err);
-        }
-
-        function onConnectionLost(responseObject) {
-            updateStatusBadge("Disconnected from MQTT", "amber");
-            if (responseObject.errorCode !== 0) {
-                console.log("Koneksi terputus: " + responseObject.errorMessage);
-            }
-        }
-
-        // Jalur data masuk dari ESP8266 ke Web secara Real-time
-        function onMessageArrived(message) {
-            console.log("Pesan Masuk: " + message.payloadString);
-            try {
-                const data = JSON.parse(message.payloadString);
-                
-                // Jika data berisi payload sensor dari ESP8266, update UI secara instan
-                if (data.temperature !== undefined) {
-                    document.getElementById('temp-val').innerHTML = `${data.temperature} <span class="text-xl md:text-2xl font-normal">°C</span>`;
-                }
-                if (data.humidity !== undefined) {
-                    document.getElementById('humi-val').innerHTML = `${data.humidity} <span class="text-xl md:text-2xl font-normal">%</span>`;
-                }
-            } catch (e) {
-                // Mengabaikan pesan jika format pesan adalah data kontrol (bukan data sensor)
-            }
-        }
+        // Jalankan fungsi pengambilan data setiap 2 detik sekali secara otomatis (Real-time Polling)
+        setInterval(muatDataSensor, 2000);
 
         // Fungsi pembantu memperbarui tampilan status koneksi di bagian header
         function updateStatusBadge(text, color) {
@@ -186,7 +150,7 @@
         }
 
 
-        // === 2. LOGIKA TOMBOL KENDALI (Kirim Perintah ke Vercel HTTP POST Serverless) ===
+        // === 2. LOGIKA TOMBOL KENDALI (Kirim Perintah ke Vercel HTTP POST) ===
         const modeSelect = document.getElementById('mode-select');
         const tempSlider = document.getElementById('temp-slider');
         const tempTargetVal = document.getElementById('temp-target-val');
@@ -208,10 +172,8 @@
                 target_temp: parseInt(tempSlider.value)
             };
             
-            // Perbarui label status sistem di UI web secara lokal dulu
             document.getElementById('ai-status').innerText = payload.mode === 'AI' ? 'AUTO (AI)' : 'MANUAL';
             
-            // Tembakkan data perintah ke serverless Flask backend kamu di Vercel via HTTP POST
             fetch('/kirim-perintah', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -226,9 +188,7 @@
         // === 3. REGISTRASI PROGRESSIVE WEB APP (PWA) SERVICE WORKER ===
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/static/service-worker.js')
-                    .then(reg => console.log('PWA Service Worker terdaftar dengan sukses!', reg))
-                    .catch(err => console.error('PWA Service Worker gagal didaftarkan:', err));
+                navigator.serviceWorker.register('/static/service-worker.js');
             });
         }
     </script>
